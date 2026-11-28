@@ -23,7 +23,6 @@ type Profile = {
   favoritesPublic: boolean;
   defaultPostVisibility: string;
   ageVerified?: boolean;
-  birthDate?: string | null;
 };
 
 export default function SettingsPage() {
@@ -306,9 +305,6 @@ export default function SettingsPage() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] p-3">
             <div className="text-sm">
               <span className="font-semibold text-[var(--accent-primary)]">✓ Age verified (18+)</span>
-              {profile.birthDate ? (
-                <span className="ml-2 text-xs text-[var(--text-muted)]">DOB on file: {profile.birthDate}</span>
-              ) : null}
             </div>
             <Link
               href={`/u/${profile.username}/mature`}
@@ -330,7 +326,7 @@ export default function SettingsPage() {
                   .then((r) => r.json())
                   .then((data) => {
                     setProfile((prev) =>
-                      prev ? { ...prev, ageVerified: data.ageVerified, birthDate: data.birthDate } : prev,
+                      prev ? { ...prev, ageVerified: data.ageVerified } : prev,
                     );
                     setMsg("Age verified (18+)");
                   });

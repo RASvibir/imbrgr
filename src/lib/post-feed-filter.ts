@@ -1,11 +1,15 @@
 import type { Prisma } from "@/generated/prisma/client";
 
-/** Posts in public feeds must have at least one image or video media row attached. */
+/**
+ * Posts in public feeds must have at least one image or video media row attached,
+ * and none that is marked mature (defense in depth on top of clampMatureVisibility).
+ */
 export const feedPostHasMedia: Prisma.PostWhereInput = {
   media: {
     some: {
       OR: [{ mimeType: { startsWith: "image/" } }, { mimeType: { startsWith: "video/" } }],
     },
+    none: { mature: true },
   },
 };
 

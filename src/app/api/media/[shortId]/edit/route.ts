@@ -6,7 +6,7 @@ import { isMediaOwner } from "@/lib/media-access";
 import { syncStudioAutoLibrarySave, parseStudioKeepOriginal } from "@/lib/library-auto-save";
 import { processAndStoreUpload, replaceMediaInPlace } from "@/lib/media-save";
 import { getActor } from "@/lib/request-identity";
-import { normalizeVisibility } from "@/lib/visibility";
+import { clampMatureVisibility, normalizeVisibility } from "@/lib/visibility";
 
 const schema = z.object({
   mode: z.enum(["replace", "version"]),
@@ -88,7 +88,7 @@ export async function POST(
       parentMediaId: parentId,
       postId: media.postId ?? undefined,
       sortOrder: media.sortOrder,
-      visibility: normalizeVisibility(media.visibility),
+      visibility: clampMatureVisibility(normalizeVisibility(media.visibility), isMature),
       aiEdited: true,
       mature: isMature,
     });

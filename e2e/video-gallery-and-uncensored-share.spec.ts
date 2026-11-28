@@ -122,6 +122,20 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
     await expect(guestPage.getByTestId("age-gate-signin")).toBeVisible();
     await guestCtx.close();
 
+    // Age verification is write-once per account (by design -- see age-verify route), so the
+    // underage-rejection path is exercised on a disposable account. Doing it on the creator's own
+    // account first would permanently lock the creator out before they ever verify as an adult.
+    const minorCtx = await browser.newContext();
+    const minorPage = await minorCtx.newPage();
+    await signUpAndSignIn(minorPage, `${tag}m`);
+    await minorPage.goto(`/u/${username}/mature`);
+    await expect(minorPage.getByTestId("age-gate-card")).toBeVisible();
+    await minorPage.getByTestId("age-gate-birthdate").fill("2015-05-01");
+    await minorPage.getByTestId("age-gate-confirm").check();
+    await minorPage.getByTestId("age-gate-submit").click();
+    await expect(minorPage.getByTestId("age-gate-error")).toContainText(/18 years old/i);
+    await minorCtx.close();
+
     // Creator opens the hamburger menu -> Uncensored share (18+)
     await page.goto("/");
     await page.getByTestId("header-overflow-menu").click();
@@ -130,15 +144,11 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
     await menuLink.click();
     await expect(page).toHaveURL(new RegExp(`/u/${username}/mature$`), { timeout: 10_000 });
 
-    // Unverified account hits the 18+ age gate first; underage submission is rejected
+    // Creator's own account is still unverified; a valid 18+ birth date unlocks the portal and
+    // the mature post on the first (and only) verification attempt
     await expect(page.getByTestId("age-gate-card")).toBeVisible();
-    await page.getByTestId("age-gate-birthdate").fill("2015-05-01");
-    await page.getByTestId("age-gate-confirm").check();
-    await page.getByTestId("age-gate-submit").click();
-    await expect(page.getByTestId("age-gate-error")).toContainText(/18 years old/i);
-
-    // Valid 18+ verification unlocks the portal and the mature post
     await page.getByTestId("age-gate-birthdate").fill("1992-05-20");
+    await page.getByTestId("age-gate-confirm").check();
     await page.getByTestId("age-gate-submit").click();
     await expect(page.getByTestId("mature-share-portal")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(matureTitle)).toBeVisible();

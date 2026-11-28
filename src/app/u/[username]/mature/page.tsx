@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { adultContentEnabled } from "@/lib/age-gate";
 import { MatureSharePortal } from "@/components/mature/MatureSharePortal";
 
 export const metadata: Metadata = {
@@ -11,6 +13,7 @@ export default async function UserMaturePortalPage({
 }: {
   params: Promise<{ username: string }>;
 }) {
+  if (!adultContentEnabled()) notFound();
   const { username } = await params;
   return <MatureSharePortal username={username} />;
 }

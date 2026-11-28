@@ -145,4 +145,24 @@ describe("serveMediaFile VideoJob ownership lookup", () => {
     expect(adultRes.status).toBe(200);
     expect(adultRes.headers.get("cache-control")).toBe("private, no-store");
   });
+
+  it("returns 404 for mature media when the kill switch is off, even for a verified adult", async () => {
+    vi.stubEnv("ADULT_CONTENT_ENABLED", "false");
+    try {
+      mediaFindFirst.mockResolvedValueOnce({ visibility: "UNLISTED", mature: true, post: null });
+      userFindUnique.mockResolvedValue({
+        birthDate: new Date("1990-01-01T00:00:00Z"),
+        adultVerifiedAt: new Date("2026-01-01T00:00:00Z"),
+      });
+      const res = await serveMediaFile(
+        new Request("http://localhost:3000/api/media/file/adult.jpg"),
+        "adult.jpg",
+        actor,
+      );
+      expect(res.status).toBe(404);
+      expect(statObjectMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import { isUserAgeVerified } from "@/lib/age-gate";
+import { adultContentEnabled, isUserAgeVerified } from "@/lib/age-gate";
 import { canViewMedia, canViewPost } from "@/lib/media-access";
 import { contentTypeForKey } from "@/lib/media-types";
 import { prisma } from "@/lib/db";
@@ -131,6 +131,10 @@ export async function serveMediaFile(
   }
 
   if (media && !canViewMedia(media, actor)) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (media?.mature && !adultContentEnabled()) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
