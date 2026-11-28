@@ -1,4 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import { assertLocalDatabaseUrls } from "./src/lib/e2e-db-guard";
+
+assertLocalDatabaseUrls([process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED], "playwright config");
 
 export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",

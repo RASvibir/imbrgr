@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { assertLocalDatabaseUrls } from "../src/lib/e2e-db-guard";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -12,6 +13,7 @@ async function main() {
     console.error("DATABASE_URL is required");
     process.exit(1);
   }
+  assertLocalDatabaseUrls([url, process.env.DATABASE_URL_UNPOOLED], "e2e seed");
   const pool = new pg.Pool({ connectionString: url });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
   const hash = await bcrypt.hash("password12345", 10);
