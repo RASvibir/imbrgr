@@ -1,3 +1,4 @@
+import { isUserAgeVerified } from "@/lib/age-gate";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyDeleteToken } from "@/lib/anon-delete";
@@ -42,13 +43,17 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  // Unverified viewers must not learn the storage key or get share codes for mature media.
+  const redact = media.mature && !(await isUserAgeVerified(actor.userId));
   const title = media.post?.title ?? "image";
   const publicPage = media.post?.shortId ? postUrl(media.post.shortId) : undefined;
-  const share = buildShareCodes(media.shortId, media.storageKey, media.mimeType, title, publicPage);
+  const share = redact
+    ? null
+    : buildShareCodes(media.shortId, media.storageKey, media.mimeType, title, publicPage);
 
   return NextResponse.json({
     shortId: media.shortId,
-    storageKey: media.storageKey,
+    storageKey: redact ? null : media.storageKey,
     mimeType: media.mimeType,
     width: media.width,
     height: media.height,
@@ -77,10 +82,16 @@ export async function PATCH(
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid settings" }, { status: 400 });
 
+  // Mature media must never be (or become) PUBLIC, whether or not this request changes visibility.
+  const siblingMature = media.postId
+    ? (await prisma.media.count({ where: { postId: media.postId, mature: true, NOT: { id: media.id } } })) > 0
+    : false;
+  const anyMature = (parsed.data.mature ?? media.mature) || siblingMature;
   if (parsed.data.visibility) {
     const resolved = resolveGalleryPostVisibility(parsed.data.visibility, actor.userId);
-    const anyMature = parsed.data.mature ?? (media.mature || (media.post ? await prisma.media.count({ where: { postId: media.post.id, mature: true } }) > 0 : false));
-    parsed.data.visibility = clampMatureVisibility(resolved, Boolean(anyMature));
+    parsed.data.visibility = clampMatureVisibility(resolved, anyMature);
+  } else if (anyMature && (media.post ? media.post.visibility : media.visibility) === "PUBLIC") {
+    parsed.data.visibility = "UNLISTED";
   }
 
   if (!media.postId && parsed.data.visibility) {

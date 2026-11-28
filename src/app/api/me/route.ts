@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { isAtLeast18 } from "@/lib/age-gate";
+import { adultContentEnabled, hasAdultVerification } from "@/lib/age-gate";
 import { prisma } from "@/lib/db";
 
 const profileSchema = z.object({
@@ -46,10 +46,11 @@ export async function GET() {
     },
   });
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const ageVerified = Boolean(user.adultVerifiedAt && user.birthDate && isAtLeast18(user.birthDate));
+  // The birth date never leaves the server: expose only the derived flag.
+  const { birthDate, adultVerifiedAt, ...profile } = user;
+  const ageVerified = adultContentEnabled() && hasAdultVerification({ birthDate, adultVerifiedAt });
   return NextResponse.json({
-    ...user,
-    birthDate: user.birthDate ? user.birthDate.toISOString().slice(0, 10) : null,
+    ...profile,
     ageVerified,
     storageBytesUsed: user.storageBytesUsed.toString(),
   });

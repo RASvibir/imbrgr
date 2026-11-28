@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isUserAgeVerified } from "@/lib/age-gate";
+import { adultContentEnabled, isUserAgeVerified } from "@/lib/age-gate";
 import { prisma } from "@/lib/db";
 import { postCardSelect } from "@/lib/posts";
 
@@ -9,6 +9,10 @@ export async function GET(
   _req: Request,
   ctx: { params: Promise<{ username: string }> },
 ) {
+  if (!adultContentEnabled()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json(

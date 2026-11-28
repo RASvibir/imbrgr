@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { newShortId } from "@/lib/ids";
 import { resolveGalleryPostVisibility } from "@/lib/gallery-visibility";
-import { type Visibility } from "@/lib/visibility";
+import { clampMatureVisibility, type Visibility } from "@/lib/visibility";
 
 export function titleFromAiPrompt(prompt: string): string {
   const t = prompt.trim().replace(/\s+/g, " ");
@@ -39,15 +39,16 @@ export async function ensureGalleryPostForMedia(params: {
 }) {
   const media = await prisma.media.findUnique({ where: { id: params.mediaId } });
   if (!media) throw new Error("Media not found");
+  const visibility = clampMatureVisibility(params.visibility, params.mature ?? media.mature);
   if (media.postId) {
     await prisma.post.update({
       where: { id: media.postId },
-      data: { visibility: params.visibility },
+      data: { visibility },
     });
     await prisma.media.update({
       where: { id: media.id },
       data: {
-        visibility: params.visibility,
+        visibility,
         ...(params.mature !== undefined ? { mature: params.mature } : {}),
       },
     });
@@ -61,7 +62,7 @@ export async function ensureGalleryPostForMedia(params: {
       shortId: newShortId(),
       userId: params.userId,
       title: params.title ?? defaultUploadPostTitle(),
-      visibility: params.visibility,
+      visibility,
       aiGenerated: params.aiGenerated ?? false,
       aiPrompt: params.aiPrompt,
     },
@@ -71,7 +72,7 @@ export async function ensureGalleryPostForMedia(params: {
     where: { id: media.id },
     data: {
       postId: post.id,
-      visibility: params.visibility,
+      visibility,
       ...(params.mature !== undefined ? { mature: params.mature } : {}),
     },
   });
@@ -88,13 +89,14 @@ export async function createGalleryPostForAiMedia(params: {
   mature?: boolean;
 }) {
   if (params.mediaIds.length === 0) throw new Error("No media to publish");
+  const visibility = clampMatureVisibility(params.visibility, params.mature ?? false);
 
   const post = await prisma.post.create({
     data: {
       shortId: newShortId(),
       userId: params.userId,
       title: params.title,
-      visibility: params.visibility,
+      visibility,
       aiGenerated: true,
       aiPrompt: params.aiPrompt,
     },
@@ -104,7 +106,7 @@ export async function createGalleryPostForAiMedia(params: {
     where: { id: { in: params.mediaIds } },
     data: {
       postId: post.id,
-      visibility: params.visibility,
+      visibility,
       mature: params.mature ?? false,
     },
   });

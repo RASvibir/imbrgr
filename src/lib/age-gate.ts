@@ -35,32 +35,36 @@ export function parseBirthDate(raw: string): Date | null {
   return dt;
 }
 
+/** Kill switch: set ADULT_CONTENT_ENABLED=false (or 0/off/no) to fail closed on every adult-content surface. */
+export function adultContentEnabled(): boolean {
+  const raw = process.env.ADULT_CONTENT_ENABLED?.trim().toLowerCase();
+  return !(raw === "false" || raw === "0" || raw === "off" || raw === "no");
+}
+
+/** True when a stored record shows a completed, valid 18+ verification. */
+export function hasAdultVerification(user: {
+  birthDate: Date | null;
+  adultVerifiedAt: Date | null;
+}): boolean {
+  return Boolean(user.adultVerifiedAt && user.birthDate && isAtLeast18(user.birthDate));
+}
+
+/** Deliberately omits the birth date: it must never leave the server. */
 export type ViewerAgeStatus = {
   signedIn: boolean;
   ageVerified: boolean;
-  birthDate: string | null;
-  adultVerifiedAt: string | null;
 };
 
-/** Checks whether a signed-in user has a stored, valid 18+ verification. */
+/** Checks whether a signed-in user has a stored, valid 18+ verification (always false when the kill switch is on). */
 export async function getViewerAgeStatus(userId: string | null): Promise<ViewerAgeStatus> {
-  if (!userId) {
-    return { signedIn: false, ageVerified: false, birthDate: null, adultVerifiedAt: null };
-  }
+  if (!userId) return { signedIn: false, ageVerified: false };
+  if (!adultContentEnabled()) return { signedIn: true, ageVerified: false };
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { birthDate: true, adultVerifiedAt: true },
   });
-  if (!user) {
-    return { signedIn: false, ageVerified: false, birthDate: null, adultVerifiedAt: null };
-  }
-  const ageVerified = Boolean(user.adultVerifiedAt && user.birthDate && isAtLeast18(user.birthDate));
-  return {
-    signedIn: true,
-    ageVerified,
-    birthDate: user.birthDate ? user.birthDate.toISOString().slice(0, 10) : null,
-    adultVerifiedAt: user.adultVerifiedAt ? user.adultVerifiedAt.toISOString() : null,
-  };
+  if (!user) return { signedIn: false, ageVerified: false };
+  return { signedIn: true, ageVerified: hasAdultVerification(user) };
 }
 
 export async function isUserAgeVerified(userId: string | null): Promise<boolean> {

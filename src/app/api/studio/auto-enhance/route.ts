@@ -6,7 +6,7 @@ import { isMediaOwner } from "@/lib/media-access";
 import { processAndStoreUpload } from "@/lib/media-save";
 import { getActor } from "@/lib/request-identity";
 import { readObject } from "@/lib/storage";
-import { normalizeVisibility } from "@/lib/visibility";
+import { clampMatureVisibility, normalizeVisibility } from "@/lib/visibility";
 
 const schema = z.object({ mediaShortId: z.string().min(4) });
 
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       userId: actor.userId,
       voterKey: actor.userId ? null : actor.voterKey,
       parentMediaId: parentId,
-      visibility: normalizeVisibility(media.visibility),
+      visibility: clampMatureVisibility(normalizeVisibility(media.visibility), isMature),
       mature: isMature,
     });
     return NextResponse.json({

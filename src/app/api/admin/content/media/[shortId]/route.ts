@@ -42,10 +42,24 @@ export async function PATCH(
       return NextResponse.json({ ok: true, deleted: true });
     }
 
+    // Mature media must never be PUBLIC: clamp the media and its whole post, like every other writer.
+    const nextMature = parsed.data.mature ?? media.mature;
+    let nextVisibility = parsed.data.visibility;
+    if (nextMature && (nextVisibility ?? media.visibility) === "PUBLIC") nextVisibility = "UNLISTED";
     await prisma.media.update({
       where: { id: media.id },
-      data: { mature: parsed.data.mature, visibility: parsed.data.visibility },
+      data: { mature: parsed.data.mature, visibility: nextVisibility },
     });
+    if (nextMature && media.postId) {
+      await prisma.post.updateMany({
+        where: { id: media.postId, visibility: "PUBLIC" },
+        data: { visibility: "UNLISTED" },
+      });
+      await prisma.media.updateMany({
+        where: { postId: media.postId, visibility: "PUBLIC" },
+        data: { visibility: "UNLISTED" },
+      });
+    }
     if (parsed.data.visibility === "PRIVATE") {
       await onStandaloneMediaRestricted(media.id);
     }
@@ -54,7 +68,7 @@ export async function PATCH(
       action: "media.moderate",
       targetType: "media",
       targetId: shortId,
-      metadata: parsed.data as Record<string, unknown>,
+      metadata: { ...parsed.data, effectiveVisibility: nextVisibility } as Record<string, unknown>,
     });
     return NextResponse.json({ ok: true });
   });

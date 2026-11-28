@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterPostsWithVisibleMedia, postHasVisibleMedia } from "@/lib/post-feed-filter";
+import { feedPostHasMedia, filterPostsWithVisibleMedia, postHasVisibleMedia } from "@/lib/post-feed-filter";
 
 describe("filterPostsWithVisibleMedia", () => {
   it("drops posts with no media in the card slice", () => {
@@ -16,5 +16,13 @@ describe("filterPostsWithVisibleMedia", () => {
     expect(postHasVisibleMedia([{ mimeType: "image/jpeg" }])).toBe(true);
     expect(postHasVisibleMedia([{ mimeType: "video/mp4" }])).toBe(true);
     expect(postHasVisibleMedia([{ mimeType: "video/webm" }])).toBe(true);
+  });
+});
+
+describe("feedPostHasMedia", () => {
+  it("requires image/video media and excludes any post that has mature media", () => {
+    const media = feedPostHasMedia.media as { some: { OR: unknown[] }; none: unknown };
+    expect(media.some.OR).toHaveLength(2);
+    expect(media.none).toEqual({ mature: true });
   });
 });
