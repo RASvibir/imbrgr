@@ -1,3 +1,5 @@
+import { groqModel, groqReasoningFields } from "@/lib/ai/groq-model";
+
 const TIMEOUT = 8000;
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -42,14 +44,15 @@ async function ollamaComplete(system: string, user: string): Promise<string> {
 async function groqComplete(system: string, user: string): Promise<string> {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error("no groq");
+  const model = groqModel();
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
+      model,
       messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      max_tokens: 48,
       temperature: 0.4,
+      ...groqReasoningFields(model, 48),
     }),
   });
   if (!res.ok) throw new Error("groq");

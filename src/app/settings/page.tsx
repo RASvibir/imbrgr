@@ -8,6 +8,7 @@ import { ImageEditor } from "@/components/editor/ImageEditor";
 import { CollectionSettings } from "@/components/collections/CollectionSettings";
 import { AgeGateCard } from "@/components/mature/AgeGateCard";
 import { StorageMeter } from "@/components/storage/StorageMeter";
+import { SupportCard } from "@/components/support/SupportCard";
 import { profileImageUrlBusted } from "@/lib/urls";
 
 type LinkItem = { label: string; url: string };
@@ -140,6 +141,8 @@ export default function SettingsPage() {
           Open User Manual
         </Link>
       </section>
+
+      <SupportCard defaultEmail={profile.email} />
 
       <div className="mt-6">
         <StorageMeter />
