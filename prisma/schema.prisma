@@ -53,6 +53,7 @@ model User {
   brandKits         BrandKit[]
   videoJobs         VideoJob[]
   shotSequences     ShotSequence[]
+  supportMessages   SupportMessage[]
 }
 
 model Account {
@@ -533,4 +534,24 @@ model ShotSequence {
   @@index([userId])
   @@index([voterKey])
   @@index([kitShortId])
+}
+
+/// Tech-support / customer-needs messages sent from the settings page.
+model SupportMessage {
+  id          String    @id @default(cuid())
+  /// Short human reference shown to the sender, e.g. SUP-7K3QXM
+  ref         String    @unique
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category    String
+  message     String    @db.Text
+  replyEmail  String
+  diagnostics Json?
+  status      String    @default("OPEN")
+  emailSentAt DateTime?
+  ipHash      String?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
