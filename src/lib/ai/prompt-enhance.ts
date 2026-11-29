@@ -8,6 +8,7 @@ import {
   needsVideoPromptEnrichment,
   VIDEO_ENHANCE_SYSTEM,
 } from "@/lib/ai/video-prompt";
+import { groqModel, groqReasoningFields } from "@/lib/ai/groq-model";
 
 export type PromptSource =
   | "ollama"
@@ -87,6 +88,8 @@ async function groqEnhance(userPrompt: string, system: string): Promise<string> 
   if (aiMockNoNetwork()) throw new Error("groq_mock_skip");
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error("no groq key");
+  const model = groqModel();
+  const visibleTokens = system === VIDEO_SYSTEM ? 110 : 64;
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -94,13 +97,13 @@ async function groqEnhance(userPrompt: string, system: string): Promise<string> 
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
+      model,
       messages: [
         { role: "system", content: system },
         { role: "user", content: userPrompt },
       ],
-      max_tokens: system === VIDEO_SYSTEM ? 110 : 64,
       temperature: 0.5,
+      ...groqReasoningFields(model, visibleTokens),
     }),
   });
   if (!res.ok) throw new Error(`groq ${res.status}`);
@@ -114,7 +117,7 @@ async function geminiEnhance(userPrompt: string, system: string): Promise<string
   if (aiMockNoNetwork()) throw new Error("gemini_mock_skip");
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("no gemini key");
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
   const res = await fetch(url, {
     method: "POST",
