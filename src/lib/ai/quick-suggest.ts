@@ -62,11 +62,38 @@ async function groqComplete(system: string, user: string): Promise<string> {
   return text;
 }
 
+async function geminiComplete(system: string, user: string): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("no gemini");
+  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${system}\n\nUser: ${user}` }] }],
+      generationConfig: {
+        maxOutputTokens: 48,
+        temperature: 0.4,
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) throw new Error("empty");
+  return text;
+}
+
 async function cheapComplete(system: string, user: string): Promise<string> {
   try {
     return await withTimeout(ollamaComplete(system, user), TIMEOUT);
   } catch {
-    return withTimeout(groqComplete(system, user), TIMEOUT);
+    try {
+      return await withTimeout(groqComplete(system, user), TIMEOUT);
+    } catch {
+      return withTimeout(geminiComplete(system, user), TIMEOUT);
+    }
   }
 }
 
