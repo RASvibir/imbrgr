@@ -32,6 +32,7 @@ import {
   type DecodedFrame,
 } from "@/lib/gif/decode";
 import { exportFramesToWebM } from "@/lib/gif/webm-export";
+import { FRAME_RATE_PRESETS, activePresetId } from "./frame-rate-presets";
 
 // Maximum limits to protect memory and browser stability
 const MAX_FRAMES_LIMIT = 180;
@@ -1008,22 +1009,52 @@ export function GifMaker() {
                 </div>
               </div>
 
-              {/* FPS Slider */}
+              {/* Frame Rate Presets */}
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
-                  <span>Frame Rate</span>
-                  <span>{settings.fps} FPS</span>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  Smoothness
+                </label>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {FRAME_RATE_PRESETS.map((preset) => {
+                    const isActive = activePresetId(settings.fps) === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => updateSettings({ fps: preset.fps })}
+                        className={`tap-target flex-1 rounded-lg px-2 text-xs font-bold transition ${
+                          isActive
+                            ? "bg-[var(--accent-primary)] text-[var(--on-accent)]"
+                            : "border border-[var(--border-strong)] bg-[var(--surface-base)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <input
-                  type="range"
-                  min={5}
-                  max={30}
-                  step={1}
-                  value={settings.fps}
-                  onChange={(e) => updateSettings({ fps: Number(e.target.value) })}
-                  className="mt-1.5 w-full accent-[var(--accent-primary)]"
-                  aria-label="Frame rate"
-                />
+                <details className="mt-2">
+                  <summary className="tap-target flex cursor-pointer items-center text-xs font-semibold text-[var(--text-muted)]">
+                    Advanced
+                  </summary>
+                  <div className="mt-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
+                      <span>Frame Rate</span>
+                      <span>{settings.fps} FPS</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={30}
+                      step={1}
+                      value={settings.fps}
+                      onChange={(e) => updateSettings({ fps: Number(e.target.value) })}
+                      className="mt-1.5 w-full accent-[var(--accent-primary)]"
+                      aria-label="Frame rate"
+                    />
+                  </div>
+                </details>
               </div>
 
               {/* Reverse & Boomerang Toggles */}
