@@ -3,11 +3,20 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { pickMediaSrc, type MediaThumbFields } from "@/lib/media-display";
 
-function markLoaded(img: HTMLImageElement | null, setLoaded: (v: boolean) => void) {
+function markLoaded(
+  img: HTMLImageElement | null,
+  setLoaded: (v: boolean) => void,
+  setFailed?: (v: boolean) => void,
+) {
   if (!img) return;
   if (img.complete && img.naturalWidth > 0) {
     setLoaded(true);
     return;
+  }
+  // Image errored before React attached onError (SSR/hydration race): surface the fallback.
+  if (img.complete && img.currentSrc) {
+    setFailed?.(true);
+    setLoaded(true);
   }
 }
 
@@ -37,7 +46,7 @@ export function PostMediaImage({
   const shouldBlur = isMature && !revealed;
 
   const syncLoaded = useCallback(() => {
-    markLoaded(imgRef.current, setLoaded);
+    markLoaded(imgRef.current, setLoaded, setFailed);
   }, []);
 
   useLayoutEffect(() => {
@@ -47,7 +56,7 @@ export function PostMediaImage({
   const setImgRef = useCallback(
     (el: HTMLImageElement | null) => {
       imgRef.current = el;
-      markLoaded(el, setLoaded);
+      markLoaded(el, setLoaded, setFailed);
     },
     [],
   );

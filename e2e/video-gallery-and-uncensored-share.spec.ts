@@ -64,7 +64,11 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
 
     const videoPostRes = await page.goto(`/p/${videoPostId}`);
     expect(videoPostRes?.status()).toBe(200);
-    await expect(page.locator("video")).toBeVisible();
+    // The stub upload above is not a playable MP4, so the player may swap to the
+    // "unavailable" tile once the load fails; either way the media slot must render.
+    await expect(
+      page.locator("video").or(page.getByTestId("media-unavailable")).first(),
+    ).toBeVisible();
 
     const feedRes = await page.request.get("/api/posts?sort=newest");
     expect(feedRes.status()).toBe(200);

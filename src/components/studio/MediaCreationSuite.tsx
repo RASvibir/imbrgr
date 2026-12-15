@@ -40,6 +40,7 @@ import { videoExportFormat } from "@/lib/video-export-format";
 import { ExportUnsupportedError, exportTimelineVideo } from "@/lib/video-export/export-video";
 import { seekVideo } from "@/lib/video-export/render-frame";
 import { VideoPreviewPlayer } from "./video/VideoPreviewPlayer";
+import { SafeImg, SafeVideo } from "@/components/media/SafeMedia";
 
 type ToolboxTab = "ai" | "assets" | "plugins" | "text" | "layout" | "export";
 
@@ -1002,10 +1003,9 @@ export function MediaCreationSuite({
                         >
                           <div className="relative h-20 w-full overflow-hidden rounded bg-black/60">
                             {asset.kind === "video" ? (
-                              <video src={asset.url} className="h-full w-full object-cover" />
+                              <SafeVideo src={asset.url} className="h-full w-full object-cover" />
                             ) : (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={asset.url} alt={asset.name} className="h-full w-full object-cover" />
+                              <SafeImg src={asset.url} alt={asset.name} className="h-full w-full object-cover" />
                             )}
                             <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[9px] uppercase font-bold text-white">
                               {asset.kind}
