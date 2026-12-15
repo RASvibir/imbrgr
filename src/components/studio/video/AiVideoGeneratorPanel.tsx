@@ -18,6 +18,7 @@ import { captureAndUploadLastFrame } from "@/lib/video-client/capture-last-frame
 import type { VisualClip } from "@/lib/video-timeline/timeline-types";
 import { PromptAssistCard, type PromptAssistResult } from "./PromptAssistCard";
 import { PromptImproveControl } from "./PromptImproveControl";
+import { SafeImg, SafeVideo } from "@/components/media/SafeMedia";
 
 const CONTINUE_TRANSITION_SEC = 0.25;
 
@@ -732,7 +733,7 @@ export function AiVideoGeneratorPanel({
               <div className="mt-2 overflow-hidden rounded-lg bg-black">
                 {generatedPreview.shots[0]?.mediaType === "video" ||
                 generatedPreview.shots[0]?.url.endsWith(".mp4") ? (
-                  <video
+                  <SafeVideo
                     src={generatedPreview.shots[0]?.url}
                     controls
                     playsInline
@@ -983,8 +984,7 @@ export function AiVideoGeneratorPanel({
                           : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={asset.url} alt={asset.name} className="h-16 w-full rounded object-cover" />
+                      <SafeImg src={asset.url} alt={asset.name} className="h-16 w-full rounded object-cover" fallbackClassName="h-16 rounded" />
                       <p className="mt-1 truncate text-[10px] text-[var(--text-muted)]">{asset.name}</p>
                     </div>
                   ))}

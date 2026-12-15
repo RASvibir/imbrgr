@@ -18,6 +18,7 @@ import { buildShareCodes } from "@/lib/embed-codes";
 import { mediaUrl, postUrl } from "@/lib/urls";
 import type { Visibility } from "@/lib/visibility";
 import { commentErrorMessage } from "@/lib/comment-safety";
+import { SafeVideo } from "@/components/media/SafeMedia";
 
 type Media = {
   shortId: string;
@@ -349,7 +350,7 @@ export function PostDetail({ shortId }: { shortId: string }) {
               {m.mimeType.startsWith("video/") ? (
                 m.mature && !revealedMediaIds.has(m.shortId) ? (
                   <div className="relative aspect-video w-full overflow-hidden bg-black flex flex-col items-center justify-center p-4 text-center">
-                    <video src={src} className="absolute inset-0 h-full w-full object-cover blur-2xl opacity-40" />
+                    <SafeVideo src={src} className="absolute inset-0 h-full w-full object-cover blur-2xl opacity-40" />
                     <div className="relative z-10 flex flex-col items-center">
                       <span className="text-3xl">🔞</span>
                       <span className="mt-2 text-sm font-bold uppercase tracking-wider text-white">18+ Mature Video</span>
@@ -364,7 +365,7 @@ export function PostDetail({ shortId }: { shortId: string }) {
                     </div>
                   </div>
                 ) : (
-                  <video src={src} controls className="w-full" />
+                  <SafeVideo src={src} controls className="w-full" fallbackClassName="aspect-video" />
                 )
               ) : (
                 <PostMediaImage media={m} variant="full" className="w-full" alt={m.altText ?? ""} />

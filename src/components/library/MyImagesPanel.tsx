@@ -11,6 +11,7 @@ import {
   parseLibraryAssetKind,
 } from "@/lib/library-kinds";
 import { COPY, friendlyError } from "@/lib/user-messages";
+import { SafeImg } from "@/components/media/SafeMedia";
 
 type SaveRow = {
   shortId: string;
@@ -299,8 +300,7 @@ export function MyImagesPanel({
                 const body = (
                   <>
                     <div className="relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.media.previewUrl} alt="" className="aspect-square w-full object-cover" />
+                      <SafeImg src={s.media.previewUrl} alt="" className="aspect-square w-full object-cover" fallbackClassName="aspect-square" />
                       {s.kind && s.kind !== "GENERAL" ? (
                         <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                           {s.kind.toLowerCase()}

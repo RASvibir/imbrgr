@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PostMediaImage } from "@/components/media/PostMediaImage";
 import { mediaUrl } from "@/lib/urls";
+import { SafeVideo } from "@/components/media/SafeMedia";
 
 type PostCardData = {
   shortId: string;
@@ -114,7 +115,7 @@ export function PostCard({
 
         {thumb ? (
           thumb.mimeType.startsWith("video/") && src ? (
-            <video src={src} className={`h-full w-full object-cover ${thumb.mature && !revealMature ? "blur-md" : ""}`} muted playsInline />
+            <SafeVideo src={src} className={`h-full w-full object-cover ${thumb.mature && !revealMature ? "blur-md" : ""}`} muted playsInline />
           ) : (
             <PostMediaImage
               media={thumb}
