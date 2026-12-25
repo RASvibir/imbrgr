@@ -23,16 +23,23 @@ export function BrandsPanel() {
   const [brands, setBrands] = useState<BrandRow[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/brands");
-    const data = await res.json();
-    if (!res.ok) {
-      setErr(friendlyError(data.error ?? "Could not load brand kits"));
-      return;
+    try {
+      const res = await fetch("/api/brands");
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(friendlyError(data.error ?? "Could not load brand kits"));
+        return;
+      }
+      setBrands(data.brands ?? []);
+      setErr("");
+    } catch {
+      setErr(friendlyError("Could not load brand kits"));
+    } finally {
+      setLoading(false);
     }
-    setBrands(data.brands ?? []);
-    setErr("");
   }, []);
 
   useEffect(() => {
@@ -67,7 +74,22 @@ export function BrandsPanel() {
         </Link>
       </header>
 
-      {brands.length === 0 ? (
+      {err ? (
+        <p className="mb-4 text-sm text-[var(--danger)]" role="alert" data-testid="brands-error">
+          {err}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading brand kits">
+          {[0, 1, 2].map((i) => (
+            <li
+              key={i}
+              className="aspect-[4/3] animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
+            />
+          ))}
+        </ul>
+      ) : brands.length === 0 && err ? null : brands.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-4 py-16 text-center">
           <p className="text-sm text-[var(--text-muted)]">
             No brand kits yet. Create one with a palette and type lock, then pick a constraint mode in
@@ -150,12 +172,6 @@ export function BrandsPanel() {
           ))}
         </ul>
       )}
-
-      {err ? (
-        <p className="mt-4 text-sm text-[var(--danger)]" role="alert">
-          {err}
-        </p>
-      ) : null}
     </div>
   );
 }
