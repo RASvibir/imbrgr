@@ -128,3 +128,28 @@ export async function suggestTags(context: string): Promise<string[]> {
     return [];
   }
 }
+
+/** Alt text and tags from the picture itself. Throws when no vision model answers. */
+export async function describeImage(image: Buffer, type: "alt" | "tags"): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("no gemini");
+  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+  const prompt =
+    type === "alt"
+      ? "Concise alt text for this image, under 16 words. Output only the alt text."
+      : "3-5 comma-separated lowercase tags for this image. Output only the tags.";
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: image.toString("base64") } }, { text: prompt }] }],
+      generationConfig: { maxOutputTokens: 1024, temperature: 0.4 },
+    }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) throw new Error("empty");
+  return text;
+}

@@ -13,7 +13,7 @@ export type PollinationsEditResult = {
 };
 
 function editModel(): string {
-  return process.env.POLLINATIONS_EDIT_MODEL ?? "kontext";
+  return process.env.POLLINATIONS_EDIT_MODEL ?? "black-forest-labs/flux.2-klein-4b";
 }
 
 function editTimeoutMs(): number {

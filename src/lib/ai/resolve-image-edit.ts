@@ -1,12 +1,14 @@
 import { editImageWithGemini } from "@/lib/ai/gemini-image-edit";
 import { shouldUseLocalImageEdit } from "@/lib/ai/edit-intent";
 import { editImageWithPollinations } from "@/lib/ai/pollinations-image-edit";
-import { simpleImageEdit } from "@/lib/simple-image-edit";
+import { reframeRatio, simpleImageEdit } from "@/lib/simple-image-edit";
 
 export type ImageEditInput = {
   imageBuffer: Buffer;
   mimeType: string;
   instruction: string;
+  /** Scales local tweaks only. */
+  strength?: number;
 };
 
 export type ImageEditOutput = {
@@ -18,8 +20,8 @@ export type ImageEditOutput = {
 
 export async function resolveImageEdit(input: ImageEditInput): Promise<ImageEditOutput> {
   const instruction = input.instruction.trim();
-  if (shouldUseLocalImageEdit(instruction)) {
-    const buffer = await simpleImageEdit(input.imageBuffer, instruction);
+  if (reframeRatio(instruction) || shouldUseLocalImageEdit(instruction)) {
+    const buffer = await simpleImageEdit(input.imageBuffer, instruction, input.strength);
     return { buffer, mimeType: "image/png", provider: "local" };
   }
 
@@ -34,6 +36,7 @@ export async function resolveImageEdit(input: ImageEditInput): Promise<ImageEdit
       });
       return { buffer: r.buffer, mimeType: r.mimeType, provider: "pollinations", model: r.model };
     } catch (e) {
+      console.error("[image-edit] pollinations failed:", e instanceof Error ? e.message : e);
       errors.push(e instanceof Error ? e.message : "pollinations_failed");
     }
   }
@@ -47,6 +50,7 @@ export async function resolveImageEdit(input: ImageEditInput): Promise<ImageEdit
       });
       return { buffer: r.buffer, mimeType: r.mimeType, provider: "gemini", model: r.model };
     } catch (e) {
+      console.error("[image-edit] gemini failed:", e instanceof Error ? e.message : e);
       errors.push(e instanceof Error ? e.message : "gemini_failed");
     }
   }
