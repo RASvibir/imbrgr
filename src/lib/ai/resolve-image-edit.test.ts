@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/simple-image-edit", () => ({
+vi.mock("@/lib/simple-image-edit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/simple-image-edit")>()),
   simpleImageEdit: vi.fn(async () => Buffer.from("local-png")),
 }));
 

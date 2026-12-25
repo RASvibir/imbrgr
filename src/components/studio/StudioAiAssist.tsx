@@ -4,7 +4,15 @@ import { ASSIST_CHIPS } from "@/lib/assist-chips";
 import { btnPrimary, btnSecondary } from "@/lib/ui/button-classes";
 import { COPY, friendlyError } from "@/lib/user-messages";
 
+const STRENGTHS = [
+  { label: "Subtle", value: 0.5 },
+  { label: "Normal", value: 1 },
+  { label: "Strong", value: 1.6 },
+];
+
 type Props = {
+  strength: number;
+  onStrengthChange: (v: number) => void;
   enabled: boolean;
   onEnabledChange: (v: boolean) => void;
   editText: string;
@@ -21,6 +29,8 @@ type Props = {
 };
 
 export function StudioAiAssist({
+  strength,
+  onStrengthChange,
   enabled,
   onEnabledChange,
   editText,
@@ -59,6 +69,21 @@ export function StudioAiAssist({
             data-testid="studio-assist-prompt"
             className="min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm disabled:opacity-50"
           />
+          <div className="flex items-center gap-2" role="group" aria-label="Tweak strength">
+            {STRENGTHS.map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                aria-pressed={strength === s.value}
+                onClick={() => onStrengthChange(s.value)}
+                className={`tap-target rounded-lg border px-3 py-1.5 text-xs ${
+                  strength === s.value ? "border-[var(--accent-primary)]" : "border-[var(--border-subtle)]"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
           <div className="chip-scroll">
             {ASSIST_CHIPS.map((chip) => (
               <button
