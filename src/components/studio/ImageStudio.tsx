@@ -134,6 +134,7 @@ export function ImageStudio({
   const [busy, setBusy] = useState(false);
   const [aiAssistOn, setAiAssistOn] = useState(() => Boolean(initialAssistPrompt?.trim()));
   const [aiEditText, setAiEditText] = useState(() => initialAssistPrompt ?? "");
+  const [strength, setStrength] = useState(1);
   const [assistErr, setAssistErr] = useState("");
   const [assistProgress, setAssistProgress] = useState("");
   const [aiPreview, setAiPreview] = useState<{
@@ -415,7 +416,7 @@ export function ImageStudio({
         method: "POST",
         signal: ac.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mediaShortId: asset.shortId, instruction, keepOriginal }),
+        body: JSON.stringify({ mediaShortId: asset.shortId, instruction, keepOriginal, strength }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -453,10 +454,13 @@ export function ImageStudio({
     const res = await fetch("/api/ai/suggest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, context }),
+      body: JSON.stringify({ type, context, mediaShortId: asset?.shortId }),
     });
     const data = await res.json();
-    if (!res.ok) return;
+    if (!res.ok) {
+      setAssistErr(data.error ?? "Suggestions are unavailable right now.");
+      return;
+    }
     if (type === "tags") setSuggestions((s) => ({ ...s, tags: data.tags }));
     else if (type === "caption") setSuggestions((s) => ({ ...s, caption: data.text }));
     else setSuggestions((s) => ({ ...s, alt: data.text }));
@@ -813,6 +817,8 @@ export function ImageStudio({
                 Open editor
               </button>
               <StudioAiAssist
+                strength={strength}
+                onStrengthChange={setStrength}
                 enabled={aiAssistOn}
                 onEnabledChange={setAiAssistOn}
                 editText={aiEditText}

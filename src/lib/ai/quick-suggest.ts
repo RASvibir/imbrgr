@@ -62,11 +62,38 @@ async function groqComplete(system: string, user: string): Promise<string> {
   return text;
 }
 
+async function geminiComplete(system: string, user: string): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("no gemini");
+  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${system}\n\nUser: ${user}` }] }],
+      generationConfig: {
+        maxOutputTokens: 48,
+        temperature: 0.4,
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) throw new Error("empty");
+  return text;
+}
+
 async function cheapComplete(system: string, user: string): Promise<string> {
   try {
     return await withTimeout(ollamaComplete(system, user), TIMEOUT);
   } catch {
-    return withTimeout(groqComplete(system, user), TIMEOUT);
+    try {
+      return await withTimeout(groqComplete(system, user), TIMEOUT);
+    } catch {
+      return withTimeout(geminiComplete(system, user), TIMEOUT);
+    }
   }
 }
 
@@ -100,4 +127,29 @@ export async function suggestTags(context: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** Alt text and tags from the picture itself. Throws when no vision model answers. */
+export async function describeImage(image: Buffer, type: "alt" | "tags"): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("no gemini");
+  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+  const prompt =
+    type === "alt"
+      ? "Concise alt text for this image, under 16 words. Output only the alt text."
+      : "3-5 comma-separated lowercase tags for this image. Output only the tags.";
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: image.toString("base64") } }, { text: prompt }] }],
+      generationConfig: { maxOutputTokens: 1024, temperature: 0.4 },
+    }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) throw new Error("empty");
+  return text;
 }

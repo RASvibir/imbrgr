@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { PostMediaImage } from "@/components/media/PostMediaImage";
 import { mediaUrl } from "@/lib/urls";
+import { SafeVideo } from "@/components/media/SafeMedia";
+import { useCanDelete } from "./use-can-delete";
 
 type PostCardData = {
   shortId: string;
@@ -34,6 +36,11 @@ export function PostCard({
   revealMature?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const canDelete = useCanDelete(post.shortId);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const thumb = post.media[0];
   const src = thumb && thumb.mimeType.startsWith("video/") ? mediaUrl(thumb.storageKey, thumb.mimeType) : null;
 
@@ -66,6 +73,28 @@ export function PostCard({
     a.click();
   };
 
+  const stop = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    stop(e);
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      const res = await fetch(`/api/posts/${post.shortId}`, { method: "DELETE" });
+      if (res.ok) setDeleted(true);
+      else setDeleteFailed(true);
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (deleted) return null;
+
   return (
     <Link
       href={`/p/${post.shortId}`}
@@ -82,6 +111,47 @@ export function PostCard({
           <span className="absolute left-2 bottom-2 z-10 rounded bg-red-600/80 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
             🔞 18+
           </span>
+        ) : null}
+
+        {canDelete ? (
+          <div className="absolute bottom-2 right-2 z-20 flex gap-2">
+            {confirming ? (
+              <>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDelete}
+                  className="min-h-11 rounded-lg bg-red-700 px-3 text-xs font-semibold text-white disabled:opacity-60"
+                >
+                  {deleting ? "Deleting…" : deleteFailed ? "Failed, retry" : "Delete forever"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={(e) => {
+                    stop(e);
+                    setConfirming(false);
+                    setDeleteFailed(false);
+                  }}
+                  className="min-h-11 rounded-lg bg-black/75 px-3 text-xs text-white"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  stop(e);
+                  setConfirming(true);
+                }}
+                className="min-h-11 rounded-lg bg-black/75 px-3 text-xs font-medium text-white"
+                data-testid="card-delete"
+              >
+                🗑 Delete
+              </button>
+            )}
+          </div>
         ) : null}
 
         {/* Quick Action Overlay (Share & Download) */}
@@ -114,7 +184,7 @@ export function PostCard({
 
         {thumb ? (
           thumb.mimeType.startsWith("video/") && src ? (
-            <video src={src} className={`h-full w-full object-cover ${thumb.mature && !revealMature ? "blur-md" : ""}`} muted playsInline />
+            <SafeVideo src={src} className={`h-full w-full object-cover ${thumb.mature && !revealMature ? "blur-md" : ""}`} muted playsInline />
           ) : (
             <PostMediaImage
               media={thumb}

@@ -40,6 +40,7 @@ import { videoExportFormat } from "@/lib/video-export-format";
 import { ExportUnsupportedError, exportTimelineVideo } from "@/lib/video-export/export-video";
 import { seekVideo } from "@/lib/video-export/render-frame";
 import { VideoPreviewPlayer } from "./video/VideoPreviewPlayer";
+import { SafeImg, SafeVideo } from "@/components/media/SafeMedia";
 
 type ToolboxTab = "ai" | "assets" | "plugins" | "text" | "layout" | "export";
 
@@ -724,13 +725,13 @@ export function MediaCreationSuite({
       data-testid="studio-video-tab"
       className="mt-6 space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 shadow-sm"
     >
-      {/* Studio Header & pacNcap Catalyst Badge */}
+      {/* Studio Header & performance badge */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold tracking-tight">AI Video Studio</h2>
             <span className="rounded-full border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-              ⚡ pacNcap Engine
+              ⚡ Fast Render
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -1002,10 +1003,9 @@ export function MediaCreationSuite({
                         >
                           <div className="relative h-20 w-full overflow-hidden rounded bg-black/60">
                             {asset.kind === "video" ? (
-                              <video src={asset.url} className="h-full w-full object-cover" />
+                              <SafeVideo src={asset.url} className="h-full w-full object-cover" />
                             ) : (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={asset.url} alt={asset.name} className="h-full w-full object-cover" />
+                              <SafeImg src={asset.url} alt={asset.name} className="h-full w-full object-cover" />
                             )}
                             <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[9px] uppercase font-bold text-white">
                               {asset.kind}
@@ -1183,7 +1183,7 @@ export function MediaCreationSuite({
 
                 {exporting ? (
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-4 text-center">
-                    <p className="text-xs font-semibold">Rendering video frames with pacNcap shaders…</p>
+                    <p className="text-xs font-semibold">Rendering your video…</p>
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
                       <div
                         className="h-full bg-[var(--accent-primary)] transition-all"
@@ -1410,7 +1410,7 @@ export function MediaCreationSuite({
                   !exporting && (
                     <div className="text-center rounded-xl border border-dashed border-[var(--border-subtle)] p-6">
                       <p className="text-xs text-[var(--text-muted)]">
-                        No video rendered yet. Click &quot;Render Video&quot; to compile your multi-track timeline and pacNcap plugins.
+                        No video rendered yet. Click &quot;Render Video&quot; to combine your clips, camera moves, and effects.
                       </p>
                       <button
                         type="button"

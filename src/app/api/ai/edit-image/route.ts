@@ -24,6 +24,7 @@ const schema = z.object({
   mediaShortId: z.string().min(4),
   instruction: z.string().min(3).max(500),
   keepOriginal: z.boolean().optional(),
+  strength: z.number().min(0.25).max(2).optional(),
 });
 
 async function loadMediaBytes(storageKey: string): Promise<Buffer | null> {
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
         imageBuffer: sourceBuf,
         mimeType: media.mimeType,
         instruction: parsed.data.instruction,
+        strength: parsed.data.strength,
       });
       out = edited.buffer;
       outMime = edited.mimeType;

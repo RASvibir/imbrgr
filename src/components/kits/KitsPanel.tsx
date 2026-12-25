@@ -20,16 +20,23 @@ export function KitsPanel() {
   const [kits, setKits] = useState<KitRow[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/kits");
-    const data = await res.json();
-    if (!res.ok) {
-      setErr(friendlyError(data.error ?? "Could not load kits"));
-      return;
+    try {
+      const res = await fetch("/api/kits");
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(friendlyError(data.error ?? "Could not load kits"));
+        return;
+      }
+      setKits(data.kits ?? []);
+      setErr("");
+    } catch {
+      setErr(friendlyError("Could not load kits"));
+    } finally {
+      setLoading(false);
     }
-    setKits(data.kits ?? []);
-    setErr("");
   }, []);
 
   useEffect(() => {
@@ -40,7 +47,12 @@ export function KitsPanel() {
   const remove = async (shortId: string) => {
     if (!confirm("Delete this character kit? Reference images stay in your library.")) return;
     setBusy(true);
-    const res = await fetch(`/api/kits/${shortId}`, { method: "DELETE" });
+    const res = await fetch(`/api/kits/${shortId}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setBusy(false);
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     setBusy(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -65,7 +77,22 @@ export function KitsPanel() {
         </Link>
       </header>
 
-      {kits.length === 0 ? (
+      {err ? (
+        <p className="mb-4 text-sm text-[var(--danger)]" role="alert" data-testid="kits-error">
+          {err}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading character kits">
+          {[0, 1, 2].map((i) => (
+            <li
+              key={i}
+              className="aspect-[4/3] animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
+            />
+          ))}
+        </ul>
+      ) : kits.length === 0 && err ? null : kits.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-4 py-16 text-center">
           <p className="text-sm text-[var(--text-muted)]">
             No kits yet. Create one, add reference images from your library, then pick it in the studio.
@@ -129,12 +156,6 @@ export function KitsPanel() {
           ))}
         </ul>
       )}
-
-      {err ? (
-        <p className="mt-4 text-sm text-[var(--danger)]" role="alert">
-          {err}
-        </p>
-      ) : null}
     </div>
   );
 }

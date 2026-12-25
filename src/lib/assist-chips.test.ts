@@ -9,6 +9,9 @@ describe("assist chips", () => {
       "Sharpen",
       "Make it pop",
       "Ember glow",
+      "Fit vertical",
+      "Fit square",
+      "Fit wide",
     ]);
   });
 });

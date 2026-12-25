@@ -11,7 +11,7 @@ export type GeminiEditResult = {
 };
 
 function geminiImageModel(): string {
-  return process.env.GEMINI_IMAGE_MODEL ?? "gemini-2.0-flash-preview-image-generation";
+  return process.env.GEMINI_IMAGE_MODEL ?? "gemini-3.1-flash-lite-image";
 }
 
 export async function editImageWithGemini(params: GeminiEditParams): Promise<GeminiEditResult> {

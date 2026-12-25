@@ -64,7 +64,11 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
 
     const videoPostRes = await page.goto(`/p/${videoPostId}`);
     expect(videoPostRes?.status()).toBe(200);
-    await expect(page.locator("video")).toBeVisible();
+    // The stub upload above is not a playable MP4, so the player may swap to the
+    // "unavailable" tile once the load fails; either way the media slot must render.
+    await expect(
+      page.locator("video").or(page.getByTestId("media-unavailable")).first(),
+    ).toBeVisible();
 
     const feedRes = await page.request.get("/api/posts?sort=newest");
     expect(feedRes.status()).toBe(200);
@@ -111,7 +115,7 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
     // Signed-out guest hits the sign-in / age gate on both portal and direct post link
     const guestCtx = await browser.newContext();
     const guestPortalApi = await guestCtx.request.get(
-      new URL(`/api/users/${username}/mature`, "http://127.0.0.1:3000").toString(),
+      new URL(`/api/users/${username}/mature`, "http://127.0.0.1:3100").toString(),
     );
     expect(guestPortalApi.status()).toBe(401);
 

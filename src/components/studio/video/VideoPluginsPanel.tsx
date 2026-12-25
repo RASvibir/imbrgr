@@ -122,15 +122,15 @@ export function VideoPluginsPanel({
 
   return (
     <div className="space-y-4" data-testid="video-shader-panel">
-      {/* pacNcap Performance Mode Selector */}
+      {/* Performance Mode Selector */}
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3">
         <div className="flex items-center justify-between">
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-              ⚡ pacNcap Engine Mode
+              ⚡ Performance Mode
             </h4>
             <p className="text-[11px] text-[var(--text-muted)]">
-              Hardware-adaptive frame processing pipeline
+              Trade preview smoothness for render quality
             </p>
           </div>
           <div className="flex gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] p-1">

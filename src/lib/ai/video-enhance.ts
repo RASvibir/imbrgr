@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import type { CharacterMotion } from "@/lib/ai/character-motion";
+import { groqModel, groqReasoningFields } from "@/lib/ai/groq-model";
 import { verifyIntent } from "@/lib/ai/prompt-intent";
 import { normalizePromptText } from "@/lib/ai/prompt-heuristics";
 import {
@@ -139,12 +140,12 @@ function defaultProviders(preset: VideoEnhancePreset): VideoEnhanceProvider[] {
           },
           signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: groqModel(),
             messages: [
               { role: "system", content: system },
               { role: "user", content: userPrompt },
             ],
-            max_tokens: maxTokens,
+            ...groqReasoningFields(groqModel(), maxTokens),
             temperature: preset === "polish" ? 0.25 : 0.55,
           }),
         });
@@ -160,7 +161,7 @@ function defaultProviders(preset: VideoEnhancePreset): VideoEnhanceProvider[] {
       run: async (userPrompt, system, timeoutMs) => {
         const key = process.env.GEMINI_API_KEY;
         if (!key) throw new Error("no gemini key");
-        const model = process.env.GEMINI_MODEL ?? "gemini-2.0-flash";
+        const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
         const res = await fetch(url, {
           method: "POST",
