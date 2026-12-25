@@ -29,44 +29,64 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
   const [audit, setAudit] = useState<unknown[]>([]);
   const [msg, setMsg] = useState("");
 
+  const [error, setError] = useState("");
+
+  const request = useCallback(async (url: string, init?: RequestInit) => {
+    setError("");
+    setMsg("");
+    try {
+      const r = await fetch(url, init);
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d) {
+        setError(d?.error ?? "That didn\u2019t work. Please try again.");
+        return null;
+      }
+      return d;
+    } catch {
+      setError("Couldn\u2019t connect. Check your connection and try again.");
+      return null;
+    }
+  }, []);
+
+  const patch = (url: string, body: unknown) =>
+    request(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
   const loadTab = useCallback(async (next: Tab) => {
     if (next === "dashboard") {
-      const r = await fetch("/api/admin/dashboard");
-      setDash(await r.json());
+      const d = await request("/api/admin/dashboard");
+      if (d) setDash(d);
     }
     if (next === "users") {
-      const r = await fetch(`/api/admin/users?q=${encodeURIComponent(userQ)}`);
-      const d = await r.json();
-      setUsers(d.users ?? []);
+      const d = await request(`/api/admin/users?q=${encodeURIComponent(userQ)}`);
+      if (d) setUsers(d.users ?? []);
     }
     if (next === "content") {
-      const r = await fetch("/api/admin/content");
-      setContent(await r.json());
+      const d = await request("/api/admin/content");
+      if (d) setContent(d);
     }
     if (next === "reports") {
-      const r = await fetch("/api/admin/reports");
-      const d = await r.json();
-      setReports(d.reports ?? []);
+      const d = await request("/api/admin/reports");
+      if (d) setReports(d.reports ?? []);
     }
     if (next === "settings") {
-      const r = await fetch("/api/admin/settings");
-      setSettings(await r.json());
+      const d = await request("/api/admin/settings");
+      if (d) setSettings(d);
     }
     if (next === "audit") {
-      const r = await fetch("/api/admin/audit");
-      const d = await r.json();
-      setAudit(d.logs ?? []);
+      const d = await request("/api/admin/audit");
+      if (d) setAudit(d.logs ?? []);
     }
-  }, [userQ]);
+  }, [userQ, request]);
 
   const saveSettings = async () => {
     if (!settings) return;
-    const r = await fetch("/api/admin/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
-    setSettings(await r.json());
+    const d = await patch("/api/admin/settings", settings);
+    if (!d) return;
+    setSettings(d);
     setMsg("Site settings saved");
   };
 
@@ -109,6 +129,10 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
 
       {msg ? <p className="mb-4 text-sm text-[var(--success)]">{msg}</p> : null}
 
+      {error ? (
+        <p role="alert" className="mb-4 text-sm font-medium text-red-500">{error}</p>
+      ) : null}
+
       {tab === "dashboard" && dash ? (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -131,9 +155,8 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
               type="button"
               className="mt-3 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]"
               onClick={async () => {
-                const r = await fetch("/api/admin/thumbnails/backfill", { method: "POST" });
-                const d = await r.json();
-                setMsg(r.ok ? `Thumbnails: updated ${d.updated ?? 0} in this batch` : d.error ?? "Failed");
+                const d = await request("/api/admin/thumbnails/backfill", { method: "POST" });
+                if (d) setMsg(`Thumbnails: updated ${d.updated ?? 0} in this batch`);
               }}
             >
               Generate missing thumbnails
@@ -156,23 +179,21 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
             </button>
           </div>
           <ul className="divide-y rounded-xl border">
-            {(users as { id: string; username: string; email: string; role: string; banned: boolean }[]).map((u) => (
+            {(users as { id: string; username: string; email: string; role: string; banned: boolean; suspended: boolean }[]).map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-                <span>@{u.username} · {u.email} · {u.role}{u.banned ? " · banned" : ""}</span>
+                <span>@{u.username} · {u.email} · {u.role}{u.banned ? " · banned" : ""}{u.suspended ? " · suspended" : ""}</span>
                 <button
                   type="button"
                   className="text-[var(--accent-primary)]"
                   onClick={async () => {
-                    await fetch(`/api/admin/users/${u.id}`, {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ suspended: true }),
-                    });
-                    setMsg(`Suspended ${u.username}`);
-                    void loadTab("users");
+                    const next = !u.suspended;
+                    if (next && !window.confirm(`Suspend @${u.username}?`)) return;
+                    if (!(await patch(`/api/admin/users/${u.id}`, { suspended: next }))) return;
+                    await loadTab("users");
+                    setMsg(`${next ? "Suspended" : "Unsuspended"} ${u.username}`);
                   }}
                 >
-                  Suspend
+                  {u.suspended ? "Unsuspend" : "Suspend"}
                 </button>
               </li>
             ))}
@@ -192,15 +213,11 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
                     type="button"
                     className="text-[var(--accent-primary)]"
                     onClick={async () => {
-                      await fetch(`/api/admin/content/posts/${p.shortId}`, {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ hiddenByAdmin: !p.hiddenByAdmin }),
-                      });
-                      void loadTab("users");
+                      if (!(await patch(`/api/admin/content/posts/${p.shortId}`, { hiddenByAdmin: !p.hiddenByAdmin }))) return;
+                      await loadTab("content");
                     }}
                   >
-                    Toggle hide
+                    {p.hiddenByAdmin ? "Unhide" : "Hide"}
                   </button>
                 </li>
               ))}
@@ -217,12 +234,8 @@ export function AdminConsole({ initialDashboard }: { initialDashboard: Dashboard
               <button
                 type="button"
                 onClick={async () => {
-                  await fetch(`/api/admin/reports/${r.id}`, {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ status: "RESOLVED" }),
-                  });
-                      void loadTab("content");
+                  if (!(await patch(`/api/admin/reports/${r.id}`, { status: "RESOLVED" }))) return;
+                  await loadTab("reports");
                 }}
               >
                 Resolve
