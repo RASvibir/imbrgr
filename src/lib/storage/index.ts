@@ -43,6 +43,13 @@ export async function putObject(
     return { key: result.pathname ?? key, url: result.url };
   }
 
+  // Vercel's filesystem is ephemeral/read-only: a "successful" local write there is lost on the next
+  // deploy while the DB row survives, which is exactly how dead media keys happen. Fail loudly instead.
+  if (process.env.VERCEL) {
+    throw new Error(
+      "STORAGE_DRIVER must be 'blob' on Vercel: refusing to write uploads to ephemeral local disk",
+    );
+  }
   const filePath = path.join(localRoot, key);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(filePath, body);

@@ -35,7 +35,8 @@ test.describe("media file byte-range support", () => {
     const full = await page.request.get(url);
     expect(full.status()).toBe(200);
     expect(full.headers()["accept-ranges"]).toBe("bytes");
-    expect(full.headers()["content-length"]).toBe(String(size));
+    // Next >=16.4 may send the streamed 200 chunked; the body length is checked below.
+    expect([undefined, String(size)]).toContain(full.headers()["content-length"]);
     const fullBody = await full.body();
     expect(fullBody.length).toBe(size);
 
@@ -49,7 +50,8 @@ test.describe("media file byte-range support", () => {
       const res = await page.request.get(url, { headers: { Range: c.header } });
       expect(res.status(), c.header).toBe(206);
       expect(res.headers()["content-range"], c.header).toBe(`bytes ${c.start}-${c.end}/${size}`);
-      expect(res.headers()["content-length"], c.header).toBe(String(c.end - c.start + 1));
+      // vercel/next.js#101854: patched Next versions drop this header.
+      expect([undefined, String(c.end - c.start + 1)]).toContain(res.headers()["content-length"]);
       expect(res.headers()["accept-ranges"], c.header).toBe("bytes");
       expect(Buffer.compare(await res.body(), fullBody.subarray(c.start, c.end + 1)), c.header).toBe(0);
     }
@@ -71,7 +73,7 @@ test.describe("media file byte-range support", () => {
     const { url } = await uploadAndGetFileUrl(page);
     // A fresh anonymous context can view PUBLIC media, so a range request works for it too.
     const other = await browser.newContext();
-    const res = await other.request.get(new URL(url, "http://127.0.0.1:3000").toString(), {
+    const res = await other.request.get(new URL(url, "http://127.0.0.1:3100").toString(), {
       headers: { Range: "bytes=0-3" },
     });
     expect(res.status()).toBe(206);

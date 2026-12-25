@@ -115,7 +115,7 @@ test.describe("Video gallery saving & settings-hamburger uncensored share portal
     // Signed-out guest hits the sign-in / age gate on both portal and direct post link
     const guestCtx = await browser.newContext();
     const guestPortalApi = await guestCtx.request.get(
-      new URL(`/api/users/${username}/mature`, "http://127.0.0.1:3000").toString(),
+      new URL(`/api/users/${username}/mature`, "http://127.0.0.1:3100").toString(),
     );
     expect(guestPortalApi.status()).toBe(401);
 
