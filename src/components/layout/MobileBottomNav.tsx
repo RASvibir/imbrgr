@@ -80,9 +80,9 @@ export function MobileBottomNav() {
               onClick={() => setMoreOpen(false)}
               data-testid="mobile-nav-tools"
             >
-              <span>🧰 Creative Tools Lab</span>
+              <span>🧰 Tools</span>
               <span className="rounded-full bg-[var(--accent-primary)]/20 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-primary)]">
-                All Tools
+                All
               </span>
             </Link>
           </li>
@@ -138,16 +138,16 @@ export function MobileBottomNav() {
             </Link>
           </li>
           <li className="my-1 border-t border-[var(--border-subtle)]" />
+          <li className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Studio
+          </li>
           <li>
             <Link
               href="/studio?tab=video"
               className="tap-target flex items-center justify-between rounded-lg px-3 py-3 hover:bg-[var(--surface-hover)]"
               onClick={() => setMoreOpen(false)}
             >
-              <span>🎬 AI Video Studio</span>
-              <span className="rounded-full bg-[var(--accent-primary)]/20 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-primary)]">
-                pacNcap
-              </span>
+              <span>🎬 Video Studio</span>
             </Link>
           </li>
           <li>
@@ -156,8 +156,11 @@ export function MobileBottomNav() {
               className="tap-target block rounded-lg px-3 py-3 hover:bg-[var(--surface-hover)]"
               onClick={() => setMoreOpen(false)}
             >
-              ✨ AI Image Studio
+              ✨ Image Studio
             </Link>
+          </li>
+          <li className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Workspace
           </li>
           <li>
             <Link
@@ -165,7 +168,7 @@ export function MobileBottomNav() {
               className="tap-target block rounded-lg px-3 py-3 hover:bg-[var(--surface-hover)]"
               onClick={() => setMoreOpen(false)}
             >
-              🎞️ Shot sequences
+              🎞️ Sequences
             </Link>
           </li>
           <li>
@@ -174,7 +177,7 @@ export function MobileBottomNav() {
               className="tap-target block rounded-lg px-3 py-3 hover:bg-[var(--surface-hover)]"
               onClick={() => setMoreOpen(false)}
             >
-              📁 Asset library
+              📁 Library
             </Link>
           </li>
           <li>
@@ -184,7 +187,7 @@ export function MobileBottomNav() {
               onClick={() => setMoreOpen(false)}
               data-testid="mobile-nav-kits"
             >
-              🎭 Character kits
+              🎭 Kits
             </Link>
           </li>
           <li>
@@ -194,7 +197,7 @@ export function MobileBottomNav() {
               onClick={() => setMoreOpen(false)}
               data-testid="mobile-nav-brands"
             >
-              🎨 Brand kits
+              🎨 Brands
             </Link>
           </li>
           <li>
@@ -204,7 +207,7 @@ export function MobileBottomNav() {
           </li>
           <li>
             <Link href="/upload" className="tap-target block rounded-lg px-3 py-3 hover:bg-[var(--surface-hover)]" onClick={() => setMoreOpen(false)}>
-              📤 Multi-image upload
+              📤 Upload
             </Link>
           </li>
           <li>
@@ -226,11 +229,15 @@ export function MobileBottomNav() {
               onClick={() => setMoreOpen(false)}
               data-testid="mobile-nav-user-manual"
             >
-              User Manual
+              Manual
             </Link>
           </li>
+          <li className="my-1 border-t border-[var(--border-subtle)]" />
           {session?.user ? (
             <>
+              <li className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Account
+              </li>
               <li>
                 <Link
                   href={`/u/${session.user.username}`}
