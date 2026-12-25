@@ -47,7 +47,12 @@ export function KitsPanel() {
   const remove = async (shortId: string) => {
     if (!confirm("Delete this character kit? Reference images stay in your library.")) return;
     setBusy(true);
-    const res = await fetch(`/api/kits/${shortId}`, { method: "DELETE" });
+    const res = await fetch(`/api/kits/${shortId}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setBusy(false);
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     setBusy(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));

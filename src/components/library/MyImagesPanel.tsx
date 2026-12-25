@@ -103,8 +103,12 @@ export function MyImagesPanel({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
-    });
-    const data = await res.json();
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setErr(friendlyError(data.error ?? "Could not create folder"));
       return;
@@ -121,9 +125,13 @@ export function MyImagesPanel({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not rename folder"));
       return;
     }
@@ -133,9 +141,13 @@ export function MyImagesPanel({
 
   const deleteFolder = async (shortId: string) => {
     if (!confirm("Delete this folder? Saved images stay in your library.")) return;
-    const res = await fetch(`/api/library/folders/${shortId}`, { method: "DELETE" });
+    const res = await fetch(`/api/library/folders/${shortId}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not delete folder"));
       return;
     }
@@ -154,7 +166,11 @@ export function MyImagesPanel({
         kind: nextKind,
         ...(save.folder?.shortId ? { folderShortId: save.folder.shortId } : {}),
       }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not update type"));

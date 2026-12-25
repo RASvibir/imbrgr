@@ -50,7 +50,12 @@ export function BrandsPanel() {
   const remove = async (shortId: string) => {
     if (!confirm("Delete this brand kit? Logo media stays in your library.")) return;
     setBusy(true);
-    const res = await fetch(`/api/brands/${shortId}`, { method: "DELETE" });
+    const res = await fetch(`/api/brands/${shortId}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setBusy(false);
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     setBusy(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
