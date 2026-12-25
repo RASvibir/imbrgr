@@ -23,6 +23,7 @@ import {
   renderComparisonFrame,
   type FilterStackLayer,
 } from "@/lib/tools/filters-engine";
+import { activeStrengthId, STRENGTH_PRESETS } from "./strength-presets";
 
 export function FiltersToolClient() {
   const { data: session } = useSession();
@@ -415,8 +416,8 @@ export function FiltersToolClient() {
     commitStack(next);
   };
 
-  const updateSelectedLayerIntensity = (intensity: number) => {
-    if (!stack[selectedLayerIndex]) return;
+  const updateSelectedLayerIntensity = (intensity: number): FilterStackLayer[] | undefined => {
+    if (!stack[selectedLayerIndex]) return undefined;
     const next = [...stack];
     next[selectedLayerIndex] = {
       ...next[selectedLayerIndex],
@@ -424,10 +425,11 @@ export function FiltersToolClient() {
     };
     // Update live state without spamming undo history
     setStack(next);
+    return next;
   };
 
-  const commitLayerIntensity = () => {
-    commitStack([...stack]);
+  const commitLayerIntensity = (nextStack?: FilterStackLayer[]) => {
+    commitStack(nextStack ?? [...stack]);
   };
 
   const toggleLayerEnabled = (idx: number) => {
@@ -1127,27 +1129,61 @@ export function FiltersToolClient() {
                       </div>
                     </div>
 
-                    {/* Active Layer Intensity Slider */}
+                    {/* Active Layer Strength Presets & Advanced Intensity Slider */}
                     {isSelected && (
-                      <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[var(--text-muted)]">Layer Intensity:</span>
-                          <span className="font-mono text-[10px] text-[var(--accent-primary)]">
-                            {Math.round(layer.intensity * 100)}%
-                          </span>
+                      <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 space-y-2">
+                        <div className="space-y-1.5">
+                          <span className="block text-xs text-[var(--text-muted)]">Strength</span>
+                          <div className="flex gap-1.5" role="group" aria-label="Strength">
+                            {STRENGTH_PRESETS.map((preset) => {
+                              const isActive = activeStrengthId(layer.intensity) === preset.id;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  onClick={() => {
+                                    const next = updateSelectedLayerIntensity(preset.value);
+                                    if (next) commitLayerIntensity(next);
+                                  }}
+                                  className={`tap-target flex-1 rounded-lg px-2.5 py-1 text-xs transition ${
+                                    isActive
+                                      ? "bg-[var(--accent-primary)] text-[var(--on-accent)] font-semibold shadow-sm"
+                                      : "border border-[var(--border-subtle)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                                  }`}
+                                >
+                                  {preset.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.01}
-                          value={layer.intensity}
-                          onChange={(e) => updateSelectedLayerIntensity(Number(e.target.value))}
-                          onPointerUp={commitLayerIntensity}
-                          onTouchEnd={commitLayerIntensity}
-                          className="w-full"
-                          aria-label="Layer intensity"
-                        />
+
+                        <details className="pt-0.5">
+                          <summary className="tap-target inline-flex cursor-pointer select-none items-center text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                            Advanced
+                          </summary>
+                          <div className="mt-2 space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[var(--text-muted)]">Layer Intensity:</span>
+                              <span className="font-mono text-[10px] text-[var(--accent-primary)]">
+                                {Math.round(layer.intensity * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.01}
+                              value={layer.intensity}
+                              onChange={(e) => updateSelectedLayerIntensity(Number(e.target.value))}
+                              onPointerUp={() => commitLayerIntensity()}
+                              onTouchEnd={() => commitLayerIntensity()}
+                              className="w-full"
+                              aria-label="Layer intensity"
+                            />
+                          </div>
+                        </details>
                       </div>
                     )}
                   </div>
