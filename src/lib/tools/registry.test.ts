@@ -12,6 +12,7 @@ import {
   type ToolStatus,
   type OutcomeTool,
 } from "./registry";
+import { findInternalConsumerCopy } from "../consumer-copy-denylist";
 
 describe("Tool Registry Integrity", () => {
   it("contains unique non-empty IDs for all tools", () => {
@@ -140,5 +141,27 @@ describe("Tool Registry Integrity", () => {
     expect(aiTool?.href).toBe("/studio");
     expect(aiTool?.outcome).toBe("Generate images & video with AI");
     expect(aiTool?.badge).toBe("AI Kitchen");
+  });
+
+  it("never leaks internal/provider jargon into tool-facing copy", () => {
+    for (const tool of TOOLS) {
+      const bundle = [
+        tool.title,
+        tool.tagline,
+        tool.description,
+        tool.badge ?? "",
+        tool.cta,
+        ...tool.featureChips,
+        ...tool.features,
+        tool.landing?.outcome ?? "",
+        tool.landing?.promise ?? "",
+        tool.landing?.cta ?? "",
+        tool.landing?.badge ?? "",
+      ].join(" ");
+      expect(
+        findInternalConsumerCopy(bundle),
+        `${tool.id} copy contains internal/jargon wording`,
+      ).toBeNull();
+    }
   });
 });

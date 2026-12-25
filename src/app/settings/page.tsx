@@ -126,6 +126,21 @@ export default function SettingsPage() {
         <Link href={`/u/${profile.username}`} className="text-[var(--accent-primary)]">View public profile</Link>
       </p>
 
+      {msg || err ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="settings-feedback"
+          className={`sticky top-16 z-40 mt-4 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm ${
+            err
+              ? "border-[var(--danger)]/40 bg-[var(--danger)]/10 text-[var(--danger)]"
+              : "border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]"
+          }`}
+        >
+          {err || msg}
+        </div>
+      ) : null}
+
       <section
         className="mt-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4"
         data-testid="settings-user-manual-card"
@@ -169,7 +184,7 @@ export default function SettingsPage() {
             ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="cursor-pointer rounded-lg border px-3 py-2 text-sm">
+            <label className="tap-target min-h-11 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
               Avatar
               <input
                 type="file"
@@ -181,7 +196,7 @@ export default function SettingsPage() {
                 }}
               />
             </label>
-            <label className="cursor-pointer rounded-lg border px-3 py-2 text-sm">
+            <label className="tap-target min-h-11 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
               Banner
               <input
                 type="file"
@@ -203,7 +218,7 @@ export default function SettingsPage() {
           <input
             value={profile.username}
             onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-            className="mt-1 w-full rounded-lg border px-3 py-2"
+            className="tap-target mt-1 min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
           />
         </label>
         <label className="block text-sm">
@@ -211,7 +226,7 @@ export default function SettingsPage() {
           <input
             value={profile.displayName ?? ""}
             onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
-            className="mt-1 w-full rounded-lg border px-3 py-2"
+            className="tap-target mt-1 min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
           />
         </label>
         <label className="block text-sm">
@@ -220,7 +235,7 @@ export default function SettingsPage() {
             value={profile.bio ?? ""}
             onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
             rows={4}
-            className="mt-1 w-full rounded-lg border px-3 py-2"
+            className="tap-target mt-1 min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
           />
         </label>
         <label className="flex items-center gap-2 text-sm">
@@ -236,7 +251,7 @@ export default function SettingsPage() {
           <select
             value={profile.defaultPostVisibility}
             onChange={(e) => setProfile({ ...profile, defaultPostVisibility: e.target.value })}
-            className="mt-1 w-full rounded-lg border px-3 py-2"
+            className="tap-target mt-1 min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
           >
             <option value="PUBLIC">Public</option>
             <option value="UNLISTED">Unlisted</option>
@@ -255,7 +270,7 @@ export default function SettingsPage() {
                   links[i] = { ...links[i], label: e.target.value };
                   setProfile({ ...profile, links });
                 }}
-                className="w-1/3 rounded border px-2 py-1 text-sm"
+                className="min-h-11 w-1/3 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <input
                 placeholder="https://"
@@ -265,7 +280,7 @@ export default function SettingsPage() {
                   links[i] = { ...links[i], url: e.target.value };
                   setProfile({ ...profile, links });
                 }}
-                className="flex-1 rounded border px-2 py-1 text-sm"
+                className="min-h-11 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
           ))}
@@ -345,9 +360,6 @@ export default function SettingsPage() {
           Delete my account
         </button>
       </section>
-
-      {msg ? <p className="mt-4 text-sm text-[var(--accent-primary)]">{msg}</p> : null}
-      {err ? <p className="mt-4 text-sm text-[var(--danger)]">{err}</p> : null}
 
       {crop ? (
         <ImageEditor

@@ -24,6 +24,9 @@ export const CONSUMER_UI_DENYLIST: RegExp[] = [
   /POLLINATIONS_/i,
   /GEMINI_/i,
   /OLLAMA_/i,
+  /pacncap/i,
+  /gifenc/i,
+  /capcut/i,
 ];
 
 export function findInternalConsumerCopy(text: string): string | null {

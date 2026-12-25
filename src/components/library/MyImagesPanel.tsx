@@ -64,6 +64,7 @@ export function MyImagesPanel({
     () => parseLibraryAssetKind(initialKind) ?? null,
   );
   const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(true);
   const [newFolderName, setNewFolderName] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -73,15 +74,21 @@ export function MyImagesPanel({
     if (folderShortId) params.set("folder", folderShortId);
     if (kind && kind !== "GENERAL") params.set("kind", kind);
     const q = params.toString() ? `?${params}` : "";
-    const res = await fetch(`/api/library${q}`);
-    const data = await res.json();
-    if (!res.ok) {
-      setErr(friendlyError(data.error ?? "Could not load images"));
-      return;
+    try {
+      const res = await fetch(`/api/library${q}`);
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(friendlyError(data.error ?? "Could not load images"));
+        return;
+      }
+      setFolders(data.folders ?? []);
+      setSaves(data.saves ?? []);
+      setErr("");
+    } catch {
+      setErr(friendlyError("Could not load images"));
+    } finally {
+      setLoading(false);
     }
-    setFolders(data.folders ?? []);
-    setSaves(data.saves ?? []);
-    setErr("");
   }, [folderShortId, kind]);
 
   useEffect(() => {
@@ -96,8 +103,12 @@ export function MyImagesPanel({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
-    });
-    const data = await res.json();
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setErr(friendlyError(data.error ?? "Could not create folder"));
       return;
@@ -114,9 +125,13 @@ export function MyImagesPanel({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not rename folder"));
       return;
     }
@@ -126,9 +141,13 @@ export function MyImagesPanel({
 
   const deleteFolder = async (shortId: string) => {
     if (!confirm("Delete this folder? Saved images stay in your library.")) return;
-    const res = await fetch(`/api/library/folders/${shortId}`, { method: "DELETE" });
+    const res = await fetch(`/api/library/folders/${shortId}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not delete folder"));
       return;
     }
@@ -147,7 +166,11 @@ export function MyImagesPanel({
         kind: nextKind,
         ...(save.folder?.shortId ? { folderShortId: save.folder.shortId } : {}),
       }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setErr("Connection problem. Check your internet and try again.");
+      return;
+    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setErr(friendlyError(data.error ?? "Could not update type"));
@@ -264,7 +287,7 @@ export function MyImagesPanel({
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="New folder"
-              className="min-h-10 w-full min-w-0 rounded-lg border px-2 text-sm"
+              className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-2 text-sm text-[var(--text-primary)]"
               data-testid="library-new-folder-name"
             />
             <button
@@ -284,7 +307,16 @@ export function MyImagesPanel({
               {activeFolder.name}
             </h2>
           ) : null}
-          {saves.length === 0 ? (
+          {err ? (
+            <p className="mb-4 text-sm text-[var(--danger)]" role="alert" data-testid="library-error">{err}</p>
+          ) : null}
+          {loading ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading your images">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="aspect-square animate-pulse rounded-xl bg-[var(--surface-sunken)]" />
+              ))}
+            </div>
+          ) : saves.length === 0 && err ? null : saves.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--border-subtle)] px-4 py-12 text-center text-sm text-[var(--text-muted)]">
               Nothing here yet. In the studio, click your image and choose Save.
             </p>
@@ -427,9 +459,6 @@ export function MyImagesPanel({
         </div>
       </div>
 
-      {err ? (
-        <p className="mt-4 text-sm text-[var(--danger)]" role="alert">{err}</p>
-      ) : null}
     </div>
   );
 }
