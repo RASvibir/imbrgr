@@ -120,3 +120,15 @@ describe("og metadata", () => {
     expect(meta.openGraph?.url).toContain("/i/img2");
   });
 });
+
+describe("search indexing", () => {
+  const post = { shortId: "p", title: "t", description: null, userId: null };
+
+  it("indexes public posts and not unlisted ones", () => {
+    expect(buildPostPageMetadata({ ...post, visibility: "PUBLIC" }, null, "/p/p").robots).toBeUndefined();
+    expect(buildPostPageMetadata({ ...post, visibility: "UNLISTED" }, null, "/p/p").robots).toEqual({
+      index: false,
+      follow: false,
+    });
+  });
+});
