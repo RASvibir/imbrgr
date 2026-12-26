@@ -306,8 +306,13 @@ export function MediaCreationSuite({
   };
 
   // Handoff integration from landing
+  // A ref keeps this callback stable while still using the current motion settings.
+  const onFilesRef = useRef(onFiles);
+  useEffect(() => {
+    onFilesRef.current = onFiles;
+  });
   const handleLoadMediaFile = useCallback(async (file: File) => {
-    await onFiles([file]);
+    await onFilesRef.current([file]);
   }, []);
 
   const handleClearMedia = useCallback(() => {
