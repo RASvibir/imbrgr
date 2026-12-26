@@ -45,7 +45,9 @@ test.describe("Tool: Collage Builder (/tools/collage)", () => {
     const spacingTabBtn = page.getByRole("button", { name: /Spacing & FX/i });
     await spacingTabBtn.click();
     await expect(page.getByText(/Canvas Aspect Ratio/i)).toBeVisible();
-    await expect(page.getByText(/Layout Spacing & Corners/i)).toBeVisible();
+    await expect(page.getByText("Spacing style", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Airy" }).click();
+    await expect(page.getByRole("button", { name: "Airy" })).toHaveAttribute("aria-pressed", "true");
 
     // Select 4:5 aspect ratio
     await page.getByRole("button", { name: "4:5 Portrait" }).click();
