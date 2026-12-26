@@ -5,7 +5,7 @@ import { convertImageBuffer, type ConvertFormat } from "@/lib/image-convert";
 import { isMediaOwner } from "@/lib/media-access";
 import { processAndStoreUpload } from "@/lib/media-save";
 import { getActor } from "@/lib/request-identity";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { uploadRateLimitPerHour } from "@/lib/config";
 import { readObject } from "@/lib/storage";
 import { clampMatureVisibility, normalizeVisibility } from "@/lib/visibility";
@@ -20,7 +20,12 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   const actor = await getActor(req);
-  await consumeRateLimit(`upload:${actor.userId ?? actor.ipHash}`, uploadRateLimitPerHour(), 60 * 60 * 1000);
+  try {
+    await consumeRateLimit(`upload:${actor.userId ?? actor.ipHash}`, uploadRateLimitPerHour(), 60 * 60 * 1000);
+  } catch (e) {
+    if (e instanceof RateLimitError) return NextResponse.json({ error: e.message }, { status: 429 });
+    throw e;
+  }
 
   const body = await req.json().catch(() => ({}));
   const parsed = schema.safeParse(body);

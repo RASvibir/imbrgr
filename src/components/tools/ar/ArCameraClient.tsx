@@ -729,16 +729,7 @@ export function ArCameraClient() {
       const shortId = data.shortId;
       setPublishedShortId(shortId);
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const page = `${origin}/p/${shortId}`;
-
-      setSharePayload({
-        pageUrl: page,
-        directUrl: page,
-        markdown: `![${postTitle}](${page})`,
-        html: `<a href="${page}"><img src="${page}" alt="${postTitle}" /></a>`,
-        bbcode: `[url=${page}][img]${page}[/img][/url]`,
-      });
+      setSharePayload(data.share ?? null);
 
       setPublishStatus("🎉 Published to gallery!");
       showStatusToast("Published to imbrgr gallery!");
