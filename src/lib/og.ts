@@ -12,6 +12,9 @@ export const CRAWLER_ACTOR: Actor = {
 
 const SITE_OG_IMAGE = "/og-image.png";
 
+/** Link-only pages still get share previews, but stay out of search results. */
+const NO_INDEX = { index: false, follow: false };
+
 export function ogMediaRoutePath(mediaShortId: string): string {
   return `/api/og/m/${mediaShortId}`;
 }
@@ -80,9 +83,12 @@ export function buildImagePageMetadata(
   const description = "Shared on imbrgr — images, served hot.";
   const imageUrl = absoluteOgMediaUrl(media.shortId);
 
+  const listed = media.visibility === "PUBLIC" && (media.post?.visibility ?? "PUBLIC") === "PUBLIC";
+
   return {
     title,
     description,
+    ...(listed ? {} : { robots: NO_INDEX }),
     openGraph: {
       type: "website",
       url: absolutePageUrl(pagePath),
@@ -123,9 +129,12 @@ export function buildPostPageMetadata(
     post.description?.trim().slice(0, 300) ||
     "Shared on imbrgr — images, served hot.";
 
+  const listed = post.visibility === "PUBLIC" && !primaryMedia?.mature;
+
   const base: Metadata = {
     title: post.title,
     description,
+    ...(listed ? {} : { robots: NO_INDEX }),
     openGraph: {
       type: "article",
       url: absolutePageUrl(pagePath),
@@ -179,6 +188,7 @@ export function buildCollectionPageMetadata(
   const base: Metadata = {
     title: collection.title,
     description,
+    ...(collection.visibility === "PUBLIC" ? {} : { robots: NO_INDEX }),
     openGraph: {
       type: "website",
       url: absolutePageUrl(pagePath),
