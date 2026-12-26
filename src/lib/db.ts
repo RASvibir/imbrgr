@@ -6,7 +6,11 @@ import { Pool } from "pg";
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
 
 function createPrisma(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
+  // pg treats these modes as verify-full today and warns about it; say so explicitly.
+  const connectionString = process.env.DATABASE_URL?.replace(
+    /([?&]sslmode=)(prefer|require|verify-ca)\b/,
+    "$1verify-full",
+  );
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set");
   }
