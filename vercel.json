@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run ar:assets && npm run build"
+  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then npx prisma migrate deploy; fi && npm run ar:assets && npm run build"
 }
