@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { buildShareCodes } from "@/lib/embed-codes";
+import { postUrl } from "@/lib/urls";
 import { prisma } from "@/lib/db";
 import { newShortId } from "@/lib/ids";
 import { processAndStoreUpload } from "@/lib/media-save";
 import { fetchFeed, type FeedSort } from "@/lib/posts";
 import { uploadRateLimitPerHour } from "@/lib/config";
 import { getActor } from "@/lib/request-identity";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { assertUserMayUpload } from "@/lib/user-guards";
 import { resolveGalleryPostVisibility } from "@/lib/gallery-visibility";
 import { clampMatureVisibility, type Visibility } from "@/lib/visibility";
@@ -34,7 +36,12 @@ export async function POST(req: Request) {
   const uploadBlock = await assertUserMayUpload(actor.userId);
   if (uploadBlock) return NextResponse.json({ error: uploadBlock }, { status: 403 });
 
-  await consumeRateLimit(`upload:${actor.userId ?? actor.ipHash}`, uploadRateLimitPerHour(), 60 * 60 * 1000);
+  try {
+    await consumeRateLimit(`upload:${actor.userId ?? actor.ipHash}`, uploadRateLimitPerHour(), 60 * 60 * 1000);
+  } catch (e) {
+    if (e instanceof RateLimitError) return NextResponse.json({ error: e.message }, { status: 429 });
+    throw e;
+  }
   const form = await req.formData();
   const title = form.get("title")?.toString() ?? "";
   const description = form.get("description")?.toString();
@@ -61,6 +68,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Too many files" }, { status: 400 });
   }
 
+  // Reject bad files before anything is written, so no empty post is left behind.
+  for (const file of files) {
+    const mime = file.type || "application/octet-stream";
+    if (!validateUploadMime(mime)) {
+      return NextResponse.json({ error: `Unsupported type: ${mime}` }, { status: 400 });
+    }
+    if (file.size > maxBytesForMime(mime)) {
+      return NextResponse.json({ error: "File too large" }, { status: 400 });
+    }
+  }
+
   const altText = form.get("altText")?.toString();
   const mature = form.get("mature") === "true";
 
@@ -77,6 +95,7 @@ export async function POST(req: Request) {
     mature,
   );
 
+  let createdPostId: string | null = null;
   try {
     const postShortId = newShortId();
     const post = await prisma.post.create({
@@ -91,17 +110,14 @@ export async function POST(req: Request) {
       },
     });
 
+    createdPostId = post.id;
+    let share: ReturnType<typeof buildShareCodes> | undefined;
+
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const mime = file.type || "application/octet-stream";
-      if (!validateUploadMime(mime)) {
-        return NextResponse.json({ error: `Unsupported type: ${mime}` }, { status: 400 });
-      }
       const buf = Buffer.from(await file.arrayBuffer());
-      if (buf.byteLength > maxBytesForMime(mime)) {
-        return NextResponse.json({ error: "File too large" }, { status: 400 });
-      }
-      await processAndStoreUpload({
+      const media = await processAndStoreUpload({
         buffer: buf,
         mime,
         userId: session?.user?.id ?? null,
@@ -114,6 +130,9 @@ export async function POST(req: Request) {
         mature,
         visibility,
       });
+      if (i === 0) {
+        share = buildShareCodes(media.shortId, media.storageKey, media.mimeType, post.title, postUrl(post.shortId));
+      }
     }
 
     const tagSlugs = parsed.data.tags ?? [];
@@ -134,8 +153,9 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json({ shortId: post.shortId });
+    return NextResponse.json({ shortId: post.shortId, share });
   } catch (e) {
+    if (createdPostId) await prisma.post.delete({ where: { id: createdPostId } }).catch(() => {});
     const msg = e instanceof Error ? e.message : "Upload failed";
     return NextResponse.json({ error: msg }, { status: 400 });
   }

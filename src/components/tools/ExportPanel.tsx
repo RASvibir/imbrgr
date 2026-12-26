@@ -226,17 +226,7 @@ export function ExportPanel({
       const shortId = data.shortId;
       setPublishedShortId(shortId);
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const page = `${origin}/p/${shortId}`;
-      const direct = `${origin}/p/${shortId}`;
-
-      setSharePayload({
-        pageUrl: page,
-        directUrl: direct,
-        markdown: `![${postTitle}](${page})`,
-        html: `<a href="${page}"><img src="${page}" alt="${postTitle}" /></a>`,
-        bbcode: `[url=${page}][img]${page}[/img][/url]`,
-      });
+      setSharePayload(data.share ?? null);
 
       setStatusMsg("Published successfully to imbrgr gallery!");
     } catch (err) {
