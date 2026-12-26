@@ -7,6 +7,7 @@ import {
 } from "@/lib/tools/collage-render";
 import { type CollageAspect } from "@/lib/tools/collage-layouts";
 import { btnSecondary } from "@/lib/ui/button-classes";
+import { SPACING_PRESETS, activeSpacingId } from "./spacing-presets";
 
 interface CollageControlsProps {
   state: CollageState;
@@ -38,6 +39,7 @@ const ASPECT_OPTIONS: { id: CollageAspect; label: string; desc: string }[] = [
 
 export function CollageControls({ state, onChange, onReset }: CollageControlsProps) {
   const hasUploadedMedia = state.cells.some((c) => Boolean(c.media?.url));
+  const currentSpacingId = activeSpacingId(state);
 
   return (
     <div className="space-y-5 text-xs">
@@ -109,67 +111,102 @@ export function CollageControls({ state, onChange, onReset }: CollageControlsPro
 
       {/* 2. Spacing: Outer Padding, Inner Gap & Corner Radius */}
       <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3.5">
-        <h4 className="font-bold text-[var(--text-primary)]">Layout Spacing & Corners</h4>
+        <h4 className="font-bold text-[var(--text-primary)]">Spacing style</h4>
 
-        <div>
-          <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
-            <span>Outer Padding</span>
-            <span>{state.padding}px</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={60}
-            step={2}
-            value={state.padding}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              onChange((prev) => ({ ...prev, padding: val }));
-            }}
-            className="mt-1.5 w-full accent-[var(--accent-primary)]"
-            aria-label="Outer padding"
-          />
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Spacing style">
+          {SPACING_PRESETS.map((preset) => {
+            const isSelected = currentSpacingId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() =>
+                  onChange((prev) => ({
+                    ...prev,
+                    padding: preset.padding,
+                    gap: preset.gap,
+                    cornerRadius: preset.cornerRadius,
+                  }))
+                }
+                className={`tap-target flex items-center justify-center rounded-xl border px-2.5 py-2 text-center text-xs transition ${
+                  isSelected
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 font-bold text-[var(--accent-primary)] shadow-sm"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-base)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div>
-          <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
-            <span>Inner Gap Between Photos</span>
-            <span>{state.gap}px</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={40}
-            step={2}
-            value={state.gap}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              onChange((prev) => ({ ...prev, gap: val }));
-            }}
-            className="mt-1.5 w-full accent-[var(--accent-primary)]"
-            aria-label="Inner gap"
-          />
-        </div>
+        <details className="pt-1">
+          <summary className="tap-target flex cursor-pointer items-center text-xs font-semibold text-[var(--text-muted)]">
+            Advanced
+          </summary>
+          <div className="mt-2 space-y-3">
+            <div>
+              <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
+                <span>Outer Padding</span>
+                <span>{state.padding}px</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={60}
+                step={2}
+                value={state.padding}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value);
+                  onChange((prev) => ({ ...prev, padding: val }));
+                }}
+                className="mt-1.5 w-full accent-[var(--accent-primary)]"
+                aria-label="Outer padding"
+              />
+            </div>
 
-        <div>
-          <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
-            <span>Corner Rounding</span>
-            <span>{state.cornerRadius}px</span>
+            <div>
+              <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
+                <span>Inner Gap Between Photos</span>
+                <span>{state.gap}px</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={40}
+                step={2}
+                value={state.gap}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value);
+                  onChange((prev) => ({ ...prev, gap: val }));
+                }}
+                className="mt-1.5 w-full accent-[var(--accent-primary)]"
+                aria-label="Inner gap"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between font-semibold text-[var(--text-secondary)]">
+                <span>Corner Rounding</span>
+                <span>{state.cornerRadius}px</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={50}
+                step={2}
+                value={state.cornerRadius}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value);
+                  onChange((prev) => ({ ...prev, cornerRadius: val }));
+                }}
+                className="mt-1.5 w-full accent-[var(--accent-primary)]"
+                aria-label="Corner rounding"
+              />
+            </div>
           </div>
-          <input
-            type="range"
-            min={0}
-            max={50}
-            step={2}
-            value={state.cornerRadius}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              onChange((prev) => ({ ...prev, cornerRadius: val }));
-            }}
-            className="mt-1.5 w-full accent-[var(--accent-primary)]"
-            aria-label="Corner rounding"
-          />
-        </div>
+        </details>
       </div>
 
       {/* 3. Collage Border */}
